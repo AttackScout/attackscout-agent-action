@@ -1,5 +1,5 @@
 name: AttackScout Agent Scan
-description: Scan a server from the inside: end-of-life software, CVEs (CISA KEV), exposed files, permissions, web config.
+description: "Scan a server from the inside: end-of-life software, CVEs (CISA KEV), exposed files, permissions, web config."
 author: AttackScout
 branding:
   icon: shield
