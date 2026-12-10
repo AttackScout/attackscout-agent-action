@@ -9,6 +9,12 @@ Every release has its own section: the CI refuses a version tag without one
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-10
+
+### Added
+
+- The Markdown report of the agent (0.3.0 or later) goes to the job summary (`summary`, default `true`) and, on a pull request, to one comment updated at each run, never a new one per push (`pr-comment`, default `auto`; needs `pull-requests: write`, and only warns on the read-only token of a fork). New input `github-token`, new output `markdown-file`. The SARIF upload is unchanged; with an older agent, the summary and the comment are skipped.
+
 ## [1.0.1] - 2026-12-02
 
 ### Fixed
@@ -21,6 +27,7 @@ Every release has its own section: the CI refuses a version tag without one
 
 - First release: installs `attackscout-agent` from its GitHub release and verifies `checksums.txt`, runs the scan, optional SARIF upload.
 
-[Unreleased]: https://github.com/AttackScout/attackscout-agent-action/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/AttackScout/attackscout-agent-action/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/AttackScout/attackscout-agent-action/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/AttackScout/attackscout-agent-action/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/AttackScout/attackscout-agent-action/releases/tag/v1.0.0
