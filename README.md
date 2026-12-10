@@ -1,5 +1,9 @@
 # AttackScout Agent Scan
 
+[![Domain grade by AttackScout](https://attackscout.com/api/v1/grade/attackscout.com.svg)](https://attackscout.com/d/attackscout.com?src=badge&utm_source=github-readme&utm_medium=readme&utm_campaign=attackscout-agent-action)
+
+**See also:** [Pathly](https://pathlyhq.com/?utm_source=github-readme&utm_medium=readme&utm_campaign=attackscout-agent-action), checkout and user-journey monitoring for online shops.
+
 GitHub Action that runs [attackscout-agent](https://github.com/AttackScout/attackscout-agent) on your repository or build: end-of-life software, known exploited CVEs (CISA KEV, OSV), exposed files, permissions and web server configuration. The scan itself runs offline; findings are reported in the GitHub Security tab (SARIF).
 
 The action downloads the release of the agent for the runner (Linux, macOS, Windows; x64, arm64) and checks its SHA-256 against `checksums.txt` before running it.
