@@ -27,6 +27,7 @@ Every release has its own section: the CI refuses a version tag without one
 
 ### Added
 
+- README: how to accept an example `.env` or a key of the tests, with `--baseline`.
 - Tests: the scripts with a fake agent, and the action itself on the runners of Linux, Windows and macOS, with a healthy project, a vulnerable one, and data that cannot be downloaded.
 
 ## [1.1.0] - 2026-12-10

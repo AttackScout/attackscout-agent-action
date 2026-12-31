@@ -4,7 +4,7 @@ GitHub Action that runs [attackscout-agent](https://github.com/AttackScout/attac
 
 The action downloads the release of the agent for the runner (Linux, macOS, Windows; x64, arm64) and checks its SHA-256 against `checksums.txt` before running it.
 
-It judges the repository, not the runner: the packages, PHP, Node.js and web servers that the machine of GitHub comes with are left out, and the `.git` of the checkout is normal (with agent 0.3.4 or later, the default). Files that hold secrets (`.env`, private keys, Terraform state), dumps and archives are reported, also when they are examples or fixtures: see `fail-on`. When the vulnerability data cannot be downloaded, the job stops and says so: a scan without data finds nothing, and looks like good news.
+It judges the repository, not the runner: the packages, PHP, Node.js and web servers that the machine of GitHub comes with are left out, and the `.git` of the checkout is normal (with agent 0.3.4 or later, the default). Files that hold secrets (`.env`, private keys, Terraform state), dumps and archives are reported, also when they are examples or fixtures: see [leave out an example file](#leave-out-an-example-file). When the vulnerability data cannot be downloaded, the job stops and says so: a scan without data finds nothing, and looks like good news.
 
 ## Usage
 
@@ -48,6 +48,27 @@ The SARIF report is uploaded to code scanning by default (needs `security-events
 | `summary` | `true` | Write the Markdown report to the job summary |
 | `pr-comment` | `auto` | On a pull request, post the Markdown report as one comment, updated at each run (never a new one per push); `false` turns it off. Needs `pull-requests: write` |
 | `github-token` | `${{ github.token }}` | Token to download the release and to comment |
+
+## Leave out an example file
+
+`fail-on` leaves out no file: it only sets the severity that fails. To accept the `.env` or the keys of your tests, and to be told of the next ones, write a reference once with [the agent](https://github.com/AttackScout/attackscout-agent#install-on-linux-macos-and-windows) (0.3.4 or later), from the root of the repository:
+
+```sh
+# an empty database directory: the reference then holds no CVE, only files
+attackscout-agent scan --repository --db "$(mktemp -d)" --format json --output .attackscout-baseline.json
+grep '"path"' .attackscout-baseline.json      # what you are about to accept
+```
+
+Commit this file, and name it in the workflow:
+
+```yaml
+      - uses: AttackScout/attackscout-agent-action@v1
+        with:
+          fail-on: high
+          args: --baseline .attackscout-baseline.json
+```
+
+A new `.env`, or the same name in another directory, still fails the job. Do not accept a real secret this way: remove it from the repository and its history, and change it.
 
 ## Outputs
 
