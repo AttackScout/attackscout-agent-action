@@ -13,14 +13,15 @@ Every release has its own section: the CI refuses a version tag without one
 
 ### Fixed
 
-- A healthy repository failed: the action judged the runner with it. The system packages of the runner are now left out, and, with attackscout-agent 0.3.4 or later (the default, `latest`), its PHP, Node.js, .NET, Terraform, nginx and Apache too. With an older `version`, these still count.
+- **Every checkout failed**, the example of the README included: its `.git` directory was reported as a leak (`sensitive-vcs`, `high`). With attackscout-agent 0.3.4 or later, the action says that it scans a checkout (`--repository`): `.git` only counts in a directory made to be served (`public`, `web`, `htdocs`...), and the permissions of the files, which Git does not keep, are not checked.
+- A healthy repository failed: the action judged the runner with it. The system packages of the runner are now left out, and, with attackscout-agent 0.3.4 or later (the default, `latest`), its PHP, Node.js, .NET, Terraform, nginx and Apache too. With an older `version`, these and `.git` still count, and the action says so.
 - When the vulnerability data could not be downloaded, the scan ran without it, found nothing and passed. The action now tries twice, then stops, names what is missing and scans nothing. A list of exploited flaws (CISA KEV) that is missing stops it too; end-of-life dates and EPSS scores only give a warning.
 - A `path` that does not exist stops the action, with a message, instead of an empty scan.
 - The checksum is verified on a macOS runner without `sha256sum`.
 
 ### Changed
 
-- **What may change for you with `@v1`:** a job that failed because of the runner passes; a job that passed without its data fails. To scan the packages of the machine on purpose (a self-hosted runner that is the server), set `args: --sysroot /` and add its distribution to `ecosystems`.
+- **What may change for you with `@v1`:** a job that failed because of the runner or of its `.git` passes; a job that passed without its data fails. To scan the packages of the machine on purpose (a self-hosted runner that is the server), set `args: --sysroot /` and add its distribution to `ecosystems`.
 - Without `ecosystems`, the action downloads npm, Packagist, PyPI, NuGet, Go, RubyGems and Maven, and no longer the database of the runner's distribution (1 GB on Ubuntu): the job is shorter.
 - With `db-update: "false"` and no database, the action gives a warning.
 

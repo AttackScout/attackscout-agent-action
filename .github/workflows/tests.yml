@@ -30,11 +30,14 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: A clone, as actions/checkout leaves it
+        shell: bash
+        run: cp -r tests/fixtures/healthy checkout && git init -q checkout
       - name: A healthy project passes
         id: healthy
         uses: ./
         with:
-          path: tests/fixtures/healthy
+          path: checkout
           ecosystems: npm
           upload-sarif: "false"
           pr-comment: "false"

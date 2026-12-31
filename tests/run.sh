@@ -21,6 +21,7 @@ mkdir -p "${work}/bin"
 cat > "${work}/bin/attackscout-agent" <<'F'
 #!/usr/bin/env bash
 { printf '[%s]' "$@"; echo; } >> "${FAKE}/calls"
+if [ "$1" = help ]; then cat "${FAKE}/help"; exit 0; fi
 if [ "$1" = db ]; then
   n=$(cat "${FAKE}/tries" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "${FAKE}/tries"
   if [ -f "${FAKE}/db.out.$n" ]; then cat "${FAKE}/db.out.$n"; exit 0; fi
@@ -33,7 +34,7 @@ chmod +x "${work}/bin/attackscout-agent"
 fresh() {
   export FAKE="${work}/case" GITHUB_OUTPUT="${work}/case/output" RUNNER_TEMP="${work}/case/tmp" AS_RETRY_DELAY=0
   rm -rf "${FAKE}"; mkdir -p "${RUNNER_TEMP}"; : > "${GITHUB_OUTPUT}"; : > "${FAKE}/calls"
-  echo 0 > "${FAKE}/scan.code"; echo 0 > "${FAKE}/db.code"
+  echo 0 > "${FAKE}/scan.code"; echo 0 > "${FAKE}/db.code"; echo "  --repository   DIR is a checkout" > "${FAKE}/help"
 }
 run() { PATH="${work}/bin:${PATH}" bash "${repo}/scripts/$1" > "${work}/out" 2>&1; code=$?; }
 all='npm: ok (/db)
@@ -76,11 +77,14 @@ echo "# scan"
 export AS_PATH="${repo}/tests/fixtures/healthy" AS_ARGS="--nginx deploy/nginx" AS_FAIL_ON=high AS_SARIF="${work}/r.sarif"
 fresh; run scan.sh
 check "nothing found: 0" "${code}"
-check "every scan leaves the runner out" "$([ "$(grep -c '^\[scan\]\[--sysroot\]\[\]' "${FAKE}/calls")" = 3 ]; echo $?)"
+check "every scan leaves the runner out, and says that this is a checkout" "$([ "$(grep -c '^\[scan\]\[--repository\]\[--sysroot\]\[\]' "${FAKE}/calls")" = 3 ]; echo $?)"
 has "${FAKE}/calls" "[--fail-on][high][--nginx][deploy/nginx]" "the arguments of the user come last"
 has "${GITHUB_OUTPUT}" "exit-code=0" "exit code"
 has "${GITHUB_OUTPUT}" "sarif-file=${AS_SARIF}" "SARIF report"
 has "${GITHUB_OUTPUT}" "markdown-file=" "Markdown report"
+fresh; echo "  --sysroot DIR" > "${FAKE}/help"; run scan.sh
+check "an older agent: no unknown flag" "$([ "$(grep -c '^\[scan\]\[--sysroot\]\[\]' "${FAKE}/calls")" = 3 ]; echo $?)"
+has "${work}/out" "::warning title=Old version of attackscout-agent" "an older agent: says it"
 fresh; echo 1 > "${FAKE}/scan.code"; run scan.sh
 check "a finding: the threshold step decides" "${code}"
 has "${GITHUB_OUTPUT}" "exit-code=1" "a finding: exit code 1"
@@ -100,7 +104,13 @@ if [ -n "${AGENT:-}" ]; then
   echo "# real agent: $("${AGENT}" version)"
   mkdir -p "${work}/real"; ln -s "${AGENT}" "${work}/real/attackscout-agent"
   export PATH="${work}/real:${PATH}" AS_ARGS="${AGENT_ARGS:-}"
-  real() { fresh; AS_PATH="${repo}/tests/fixtures/$1"; export AS_PATH; bash scripts/scan.sh > "${work}/out" 2>&1; }
+  # as actions/checkout leaves it: a clone, with its .git directory
+  real() {
+    fresh; AS_PATH="${work}/checkout-$1"; export AS_PATH
+    cp -r "${repo}/tests/fixtures/$1" "${AS_PATH}"
+    git -c init.defaultBranch=main init -q "${AS_PATH}"
+    bash scripts/scan.sh > "${work}/out" 2>&1
+  }
   real healthy; has "${GITHUB_OUTPUT}" "exit-code=0" "healthy project: 0"
   grep -q "exit-code=0" "${GITHUB_OUTPUT}" || sed -n '/Findings/,$p' "${work}/out"
   real vulnerable; has "${GITHUB_OUTPUT}" "exit-code=1" "lodash 4.17.20: 1"

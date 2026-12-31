@@ -4,7 +4,7 @@ GitHub Action that runs [attackscout-agent](https://github.com/AttackScout/attac
 
 The action downloads the release of the agent for the runner (Linux, macOS, Windows; x64, arm64) and checks its SHA-256 against `checksums.txt` before running it.
 
-It judges the repository, not the runner: the packages, PHP, Node.js and web servers that the machine of GitHub comes with are left out (with agent 0.3.4 or later, the default). When the vulnerability data cannot be downloaded, the job stops and says so: a scan without data finds nothing, and looks like good news.
+It judges the repository, not the runner: the packages, PHP, Node.js and web servers that the machine of GitHub comes with are left out, and the `.git` of the checkout is normal (with agent 0.3.4 or later, the default). Files that hold secrets (`.env`, private keys, Terraform state), dumps and archives are reported, also when they are examples or fixtures: see `fail-on`. When the vulnerability data cannot be downloaded, the job stops and says so: a scan without data finds nothing, and looks like good news.
 
 ## Usage
 
@@ -36,7 +36,7 @@ The SARIF report is uploaded to code scanning by default (needs `security-events
 
 | Input | Default | Meaning |
 |---|---|---|
-| `version` | `latest` | Agent version to install (for example `0.3.4`). Before 0.3.4, the PHP, Node.js, nginx and Apache of the runner are judged too |
+| `version` | `latest` | Agent version to install (for example `0.3.4`). Before 0.3.4, the PHP, Node.js, nginx and Apache of the runner and the `.git` of the checkout are judged too |
 | `path` | `.` | Directory to scan (web root and project with lockfiles) |
 | `args` | | Extra arguments for `attackscout-agent scan`. `--sysroot /` scans the system packages of the machine too (self-hosted runner): add its distribution to `ecosystems` |
 | `fail-on` | `high` | Fail at this severity or above: `critical`, `high`, `medium`, `low`, `info`, `none` |
