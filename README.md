@@ -68,7 +68,7 @@ Commit this file, and name it in the workflow:
           args: --baseline .attackscout-baseline.json
 ```
 
-A new `.env`, or the same name in another directory, still fails the job. Do not accept a real secret this way: remove it from the repository and its history, and change it.
+Each finding left out is named in the summary of the job. A new `.env`, or the same name in another directory, still fails the job. Keep the reference at the root of the repository, and `path` as it was when you wrote it: otherwise nothing is left out, and the summary says why. Do not accept a real secret this way: remove it from the repository and its history, and change it.
 
 ## Outputs
 
