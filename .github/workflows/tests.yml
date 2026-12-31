@@ -1,0 +1,70 @@
+name: Tests
+
+# The CI only checked the changelog: 1.1.0 failed on a healthy repository, and
+# nothing said so.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 5 * * 1" # a new release of the agent, or of the images of GitHub, may break the action
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck scripts/*.sh tests/run.sh
+      - run: bash tests/run.sh
+
+  action:
+    # the action itself, on real runners, with the PHP, Node.js and web servers that they come with
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: A healthy project passes
+        id: healthy
+        uses: ./
+        with:
+          path: tests/fixtures/healthy
+          ecosystems: npm
+          upload-sarif: "false"
+          pr-comment: "false"
+      - name: lodash 4.17.20 fails
+        id: vulnerable
+        continue-on-error: true
+        uses: ./
+        with:
+          path: tests/fixtures/vulnerable
+          db-update: "false" # downloaded above
+          upload-sarif: "false"
+          pr-comment: "false"
+      - name: Data that cannot be downloaded fails
+        id: nodata
+        if: matrix.os == 'ubuntu-latest'
+        continue-on-error: true
+        uses: ./
+        with:
+          path: tests/fixtures/healthy
+          ecosystems: NoSuchEcosystem
+          upload-sarif: "false"
+          pr-comment: "false"
+      - name: Results
+        shell: bash
+        env:
+          HEALTHY: ${{ steps.healthy.outputs.exit-code }}
+          VULNERABLE: ${{ steps.vulnerable.outcome }}
+          NODATA: ${{ steps.nodata.outcome }}
+        run: |
+          echo "healthy: ${HEALTHY}; vulnerable: ${VULNERABLE}; no data: ${NODATA}"
+          [ "${HEALTHY}" = 0 ]
+          [ "${VULNERABLE}" = failure ]
+          case "${NODATA}" in failure | skipped) ;; *) exit 1 ;; esac
