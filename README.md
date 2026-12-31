@@ -75,7 +75,7 @@ A new `.env`, or the same name in another directory, still fails the job. Do not
 | Output | Meaning |
 |---|---|
 | `sarif-file` | Path of the SARIF report |
-| `exit-code` | `0` nothing above the threshold, `1` a finding reached `fail-on` |
+| `exit-code` | `0` nothing above the threshold, `1` a finding reached `fail-on`, `3` the directory `path` could not be read (the job fails) |
 | `markdown-file` | Path of the Markdown report (agent 0.3.0 or later) |
 
 ## Development

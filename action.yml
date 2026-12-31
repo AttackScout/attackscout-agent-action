@@ -48,7 +48,7 @@ outputs:
     description: Path of the SARIF report.
     value: ${{ steps.scan.outputs.sarif-file }}
   exit-code:
-    description: Exit code of the scan (0 nothing above the threshold, 1 a finding reached --fail-on).
+    description: Exit code of the scan (0 nothing above the threshold, 1 a finding reached --fail-on, 3 the directory could not be read).
     value: ${{ steps.scan.outputs.exit-code }}
   markdown-file:
     description: Path of the Markdown report (empty with an agent older than 0.3.0).
