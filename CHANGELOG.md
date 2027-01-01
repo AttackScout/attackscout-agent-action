@@ -9,6 +9,12 @@ Every release has its own section: the CI refuses a version tag without one
 
 ## [Unreleased]
 
+## [1.2.1] - 2027-01-01
+
+### Fixed
+
+- **Windows: the action stopped at the installation**, with `unzip: command not found`: the bash of the Windows runners does not have this program. The archive is now opened by PowerShell. The tests of 1.2.0 on the real runners showed it; `v1` never pointed to 1.2.0.
+
 ## [1.2.0] - 2027-01-01
 
 ### Fixed
@@ -48,7 +54,8 @@ Every release has its own section: the CI refuses a version tag without one
 
 - First release: installs `attackscout-agent` from its GitHub release and verifies `checksums.txt`, runs the scan, optional SARIF upload.
 
-[Unreleased]: https://github.com/AttackScout/attackscout-agent-action/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/AttackScout/attackscout-agent-action/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/AttackScout/attackscout-agent-action/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/AttackScout/attackscout-agent-action/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/AttackScout/attackscout-agent-action/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/AttackScout/attackscout-agent-action/compare/v1.0.0...v1.0.1
