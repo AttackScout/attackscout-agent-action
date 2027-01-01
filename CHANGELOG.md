@@ -9,7 +9,7 @@ Every release has its own section: the CI refuses a version tag without one
 
 ## [Unreleased]
 
-## [1.2.0] - 2026-12-31
+## [1.2.0] - 2027-01-01
 
 ### Fixed
 
