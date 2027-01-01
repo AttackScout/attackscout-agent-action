@@ -19,10 +19,10 @@ inputs:
     description: Fail the step when a finding is at least critical, high, medium, low or info. "none" never fails.
     default: high
   db-update:
-    description: Download the OSV, CISA KEV and endoflife.date data before the scan ("true" or "false"). The scan itself stays offline.
+    description: Download the OSV, CISA KEV and endoflife.date data before the scan ("true" or "false"). The job stops when the vulnerability data cannot be downloaded. The scan itself stays offline.
     default: "true"
   ecosystems:
-    description: OSV ecosystems to download (comma-separated). Empty means the tool defaults.
+    description: OSV ecosystems to download (comma-separated). Empty means npm, Packagist, PyPI, NuGet, Go, RubyGems and Maven.
     default: ""
   upload-sarif:
     description: Upload the SARIF report to the Security tab ("true" or "false"). Needs the security-events write permission.
@@ -48,7 +48,7 @@ outputs:
     description: Path of the SARIF report.
     value: ${{ steps.scan.outputs.sarif-file }}
   exit-code:
-    description: Exit code of the scan (0 nothing above the threshold, 1 a finding reached --fail-on).
+    description: Exit code of the scan (0 nothing above the threshold, 1 a finding reached --fail-on, 3 the directory could not be read).
     value: ${{ steps.scan.outputs.exit-code }}
   markdown-file:
     description: Path of the Markdown report (empty with an agent older than 0.3.0).
@@ -85,7 +85,8 @@ runs:
         dir="${RUNNER_TEMP}/attackscout-agent"
         mkdir -p "${dir}"
         gh release download "v${version}" --repo "${repo}" --pattern "${name}" --pattern checksums.txt --dir "${dir}" --clobber
-        (cd "${dir}" && grep " ${name}\$" checksums.txt | sha256sum -c -)
+        sum="sha256sum"; command -v sha256sum > /dev/null || sum="shasum -a 256"
+        (cd "${dir}" && grep " ${name}\$" checksums.txt | ${sum} -c -)
         if [ "${ext}" = "zip" ]; then
           unzip -o -q "${dir}/${name}" -d "${dir}"
         else
@@ -98,13 +99,7 @@ runs:
       shell: bash
       env:
         AS_ECOSYSTEMS: ${{ inputs.ecosystems }}
-      run: |
-        set -uo pipefail
-        if [ -n "${AS_ECOSYSTEMS}" ]; then
-          attackscout-agent db update --ecosystems "${AS_ECOSYSTEMS}" || echo "::warning::some databases could not be downloaded"
-        else
-          attackscout-agent db update || echo "::warning::some databases could not be downloaded"
-        fi
+      run: bash "${GITHUB_ACTION_PATH}/scripts/db-update.sh"
 
     - name: Scan
       id: scan
@@ -114,24 +109,7 @@ runs:
         AS_ARGS: ${{ inputs.args }}
         AS_FAIL_ON: ${{ inputs.fail-on }}
         AS_SARIF: ${{ inputs.sarif-file }}
-      run: |
-        set -uo pipefail
-        # shellcheck disable=SC2086
-        attackscout-agent scan --root "${AS_PATH}" --project "${AS_PATH}" --format sarif --output "${AS_SARIF}" --fail-on "${AS_FAIL_ON}" ${AS_ARGS}
-        code=$?
-        echo "sarif-file=${AS_SARIF}" >> "${GITHUB_OUTPUT}"
-        echo "exit-code=${code}" >> "${GITHUB_OUTPUT}"
-        # the text report goes to the job log
-        # shellcheck disable=SC2086
-        attackscout-agent scan --root "${AS_PATH}" --project "${AS_PATH}" --no-audit-link ${AS_ARGS} || true
-        # the Markdown report feeds the job summary and the pull request comment
-        md="${RUNNER_TEMP}/attackscout-agent.md"
-        # shellcheck disable=SC2086
-        attackscout-agent scan --root "${AS_PATH}" --project "${AS_PATH}" --format markdown --output "${md}" --quiet ${AS_ARGS}
-        if [ $? -le 1 ] && [ -s "${md}" ]; then
-          echo "markdown-file=${md}" >> "${GITHUB_OUTPUT}"
-        fi
-        if [ "${code}" -ge 2 ]; then exit "${code}"; fi
+      run: bash "${GITHUB_ACTION_PATH}/scripts/scan.sh"
 
     - name: Job summary
       if: always() && inputs.summary == 'true' && steps.scan.outputs.markdown-file != ''
